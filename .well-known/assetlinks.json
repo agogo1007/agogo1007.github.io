@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "sh.surge.wirdi.twa",
+        "sha256_cert_fingerprints": ["FB:30:58:ED:07:C0:2F:83:A1:78:04:19:6F:87:88:88:5E:D2:E4:15:2C:CA:FA:A4:67:65:D5:3D:76:2F:25:E8"]
+      }
+    }]

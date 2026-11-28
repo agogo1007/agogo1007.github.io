@@ -1,0 +1,36 @@
+{
+  "name": "أذكاري: ورد يومي وختمة قرآن",
+  "short_name": "أذكاري",
+  "description": "أذكار موثقة بمصادرها، ورد يومي، متابعة ختمة القرآن، وقراءة القرآن كاملًا مع التفسير الميسر.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f1e8",
+  "theme_color": "#f6f1e8",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "/",
+  "orientation": "portrait",
+  "categories": [
+    "books",
+    "lifestyle"
+  ]
+}

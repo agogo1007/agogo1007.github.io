@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>أذكاري ووردي اليومي وختمة القرآن</title>
+<meta name="description" content="أذكار موثقة بمصادرها، ورد يومي، ختمة قرآن، وقراءة القرآن كاملًا مع التفسير الميسر.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#251f21">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1 id="view-title">أذكاري</h1>
+  <p id="hijri" class="hijri"></p>
+</header>
+<nav class="tabs" aria-label="أقسام التطبيق">
+  <button data-view="home" class="tab active">اليوم</button>
+  <button data-view="adhkar" class="tab">الأذكار</button>
+  <button data-view="quran" class="tab">القرآن</button>
+  <button data-view="khatma" class="tab">الختمة</button>
+  <button data-view="tasbeeh" class="tab">السبحة</button>
+  <button data-view="about" class="tab">عن التطبيق</button>
+</nav>
+<main id="main"></main>
+<footer class="foot">النصوص موثقة بمصادرها في صفحة «عن التطبيق» — راجع المصدر عند أي شك.</footer>
+<script src="quran.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
