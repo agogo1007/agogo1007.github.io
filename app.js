@@ -134,6 +134,7 @@ function renderHome() {
   const geo = getGeo();
   main.innerHTML = `
     <section id="prayer-card"></section>
+    ${toolsRowHTML()}
     <div class="shortcuts">
       <button class="sc" data-nav="quran"><span class="sc-ic">۞</span>القرآن</button>
       <button class="sc" data-nav="adhkar"><span class="sc-ic">✦</span>الأذكار</button>
@@ -168,6 +169,7 @@ function renderHome() {
       </div></div>`;
     }).join('')}`;
   main.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.nav; render(); }));
+  wireTools();
   main.querySelectorAll('[data-goto-surah]').forEach((b) => b.addEventListener('click', () => openSurah(Number(b.dataset.gotoSurah))));
   main.querySelectorAll('[data-wird]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.wird; day.wird[id] = (day.wird[id] ?? 0) + 1; saveDay(); renderHome(); }));
   main.querySelectorAll('[data-wird10]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.wird10; day.wird[id] = (day.wird[id] ?? 0) + 10; saveDay(); renderHome(); }));
@@ -469,6 +471,315 @@ function renderAbout() {
       <a class="ext" href="https://www.amirifont.org/" target="_blank" rel="noopener">خط أميري (رخصة OFL)</a>
     </div>
     <div class="offline-note">هذا التطبيق مجاني وغير ربحي، ولا يجمع أي بيانات.</div>`;
+}
+
+// ---------- home tools: alarm + calculator ----------
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const toAr = (s) => String(s).replace(/\d/g, (d) => AR_DIGITS[d]);
+const pad2 = (n) => String(n).padStart(2, '0');
+const WEEK_SHORT = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
+const WEEK_LONG = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const timeText = (h, m) => { const mer = h >= 12 ? 'م' : 'ص'; const h12 = h % 12 || 12; return `${toAr(h12)}:${toAr(pad2(m))} ${mer}`; };
+
+const sheetEl = $('#sheet');
+const ringEl = $('#ring');
+function openSheet(html) {
+  sheetEl.innerHTML = `<div class="sheet-backdrop" data-close></div><div class="sheet-panel" role="dialog" aria-modal="true">${html}</div>`;
+  sheetEl.classList.add('open');
+  sheetEl.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  sheetEl.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', closeSheet));
+}
+function closeSheet() {
+  sheetEl.classList.remove('open');
+  sheetEl.innerHTML = '';
+  sheetEl.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+/* ---- alarm ---- */
+const ALARMS_KEY = 'adhkar.alarms.v1';
+let alarms = loadJSON(ALARMS_KEY, []);
+const saveAlarms = () => saveJSON(ALARMS_KEY, alarms);
+let alarmDraft = { h: 6, m: 0, days: [0, 1, 2, 3, 4, 5, 6], label: '', once: false };
+
+function nextAlarmDate(a, from = new Date()) {
+  for (let i = 0; i < 8; i++) {
+    const d = new Date(from); d.setDate(d.getDate() + i); d.setHours(a.h, a.m, 0, 0);
+    if (d <= from) continue;
+    if (a.once || a.days.length === 7 || a.days.includes(d.getDay())) return d;
+  }
+  return null;
+}
+function nextAlarm() {
+  let best = null;
+  alarms.filter((a) => a.on).forEach((a) => { const d = nextAlarmDate(a); if (d && (!best || d < best.date)) best = { a, date: d }; });
+  return best;
+}
+function daysText(a) {
+  if (a.once) return 'مرة واحدة';
+  if (a.days.length === 7) return 'كل يوم';
+  if (a.days.length === 0) return 'مرة واحدة';
+  return a.days.slice().sort().map((d) => WEEK_LONG[d]).join('، ');
+}
+
+const ICON_ALARM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.6V13l2.4 1.6"/><path d="M5 3.6 2.6 6"/><path d="M19 3.6 21.4 6"/></svg>`;
+const ICON_CALC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.4" y="2.8" width="15.2" height="18.4" rx="3"/><path d="M8 7.4h8"/><path d="M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 16.2h.01M12 16.2h.01M15.4 16.2h.01"/></svg>`;
+
+function toolsRowHTML() {
+  const n = nextAlarm();
+  const alarmMeta = n ? `التالي ${timeText(n.a.h, n.a.m)}` : 'اضغط لضبط منبه';
+  return `<div class="tools-row">
+    <button class="tool-card alarm" id="open-alarm" aria-label="المنبه">
+      <span class="tc-ic">${ICON_ALARM}</span>
+      <span class="tc-body"><span class="tc-name">المنبه</span><span class="tc-sub">لصلاتك ووردك</span></span>
+      <span class="tc-meta">${esc(alarmMeta)}</span>
+    </button>
+    <button class="tool-card calc" id="open-calc" aria-label="الآلة الحاسبة">
+      <span class="tc-ic">${ICON_CALC}</span>
+      <span class="tc-body"><span class="tc-name">الحاسبة</span><span class="tc-sub">دون مغادرة التطبيق</span></span>
+      <span class="tc-meta">+ − × ÷</span>
+    </button>
+  </div>`;
+}
+function wireTools() {
+  const a = $('#open-alarm'); if (a) a.addEventListener('click', openAlarmSheet);
+  const c = $('#open-calc'); if (c) c.addEventListener('click', openCalcSheet);
+}
+
+function prayerPresets() {
+  const data = loadJSON(timingsKey(getGeo()), null);
+  if (!data) return [];
+  return [['Fajr', 'الفجر'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']].map(([k, label]) => {
+    const [h, m] = String(data.timings[k]).split(':').map(Number);
+    return { label, h, m };
+  });
+}
+
+function openAlarmSheet() {
+  if (!alarms.length) alarmDraft = { h: 6, m: 0, days: [0, 1, 2, 3, 4, 5, 6], label: '', once: false };
+  const h12 = alarmDraft.h % 12 || 12;
+  const presets = prayerPresets();
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">المنبه</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <div class="alarm-clock" id="alarm-clock">${timeText(alarmDraft.h, alarmDraft.m)}</div>
+    <div class="alarm-sub">بتوقيت جهازك</div>
+    <div class="alarm-inputs">
+      <select id="a-h" aria-label="الساعة">${Array.from({ length: 12 }, (_, i) => i + 1).map((x) => `<option value="${x}" ${x === h12 ? 'selected' : ''}>${toAr(pad2(x))}</option>`).join('')}</select>
+      <span class="alarm-colon">:</span>
+      <select id="a-m" aria-label="الدقيقة">${Array.from({ length: 60 }, (_, i) => i).map((x) => `<option value="${x}" ${x === alarmDraft.m ? 'selected' : ''}>${toAr(pad2(x))}</option>`).join('')}</select>
+      <div class="merid"><button data-mer="am" class="${alarmDraft.h < 12 ? 'sel' : ''}">ص</button><button data-mer="pm" class="${alarmDraft.h >= 12 ? 'sel' : ''}">م</button></div>
+    </div>
+    <div class="days-row" id="a-days">${WEEK_SHORT.map((s, i) => `<button class="day-chip ${alarmDraft.days.includes(i) ? 'sel' : ''}" data-day="${i}" aria-label="${WEEK_LONG[i]}">${s}</button>`).join('')}</div>
+    <div class="btnrow" style="margin:0 0 10px"><button class="btn ghost small" id="a-alldays">كل الأيام</button>${presets.map((p) => `<button class="chip" data-preset="${p.h}:${p.m}">${p.label} ${timeText(p.h, p.m)}</button>`).join('')}</div>
+    <input class="alarm-label" id="a-label" type="text" maxlength="40" placeholder="اسم المنبه (اختياري): قبل الفجر، ورد القرآن…" value="${esc(alarmDraft.label)}">
+    <div class="btnrow"><button class="btn" id="a-save">حفظ المنبه</button></div>
+    <p class="caption" style="margin-top:10px">المنبه يشتغل والتطبيق مفتوح أو في الخلفية القريبة. لو أغلقت التطبيق تمامًا فلن يرن — هذا قيد المتصفحات، ولا يعوّض منبه الهاتف.</p>
+    <h2 class="section">منبهاتك<small>${alarms.length ? fmt(alarms.length) + ' منبه محفوظ' : 'لا يوجد منبه بعد'}</small></h2>
+    ${alarms.length ? alarms.map((a) => `<div class="alarm-item ${a.on ? '' : 'off'}">
+      <span class="ai-time">${timeText(a.h, a.m)}</span>
+      <span class="ai-info"><b>${esc(a.label || 'منبه')}</b>${esc(daysText(a))}</span>
+      <button class="switch ${a.on ? 'on' : ''}" data-toggle="${a.id}" aria-label="تشغيل أو إيقاف"></button>
+      <button class="del-btn" data-del="${a.id}" aria-label="حذف">🗑</button>
+    </div>`).join('') : ''}`);
+  const sync = () => { const el = $('#alarm-clock'); if (el) el.textContent = timeText(alarmDraft.h, alarmDraft.m); };
+  $('#a-h').addEventListener('change', (e) => { const v = Number(e.target.value) % 12; alarmDraft.h = alarmDraft.h >= 12 ? v + 12 : v; sync(); });
+  $('#a-m').addEventListener('change', (e) => { alarmDraft.m = Number(e.target.value); sync(); });
+  sheetEl.querySelectorAll('[data-mer]').forEach((b) => b.addEventListener('click', () => {
+    const pm = b.dataset.mer === 'pm';
+    alarmDraft.h = (alarmDraft.h % 12) + (pm ? 12 : 0);
+    sheetEl.querySelectorAll('[data-mer]').forEach((x) => x.classList.toggle('sel', x.dataset.mer === (pm ? 'pm' : 'am')));
+    sync();
+  }));
+  sheetEl.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => {
+    const d = Number(b.dataset.day);
+    alarmDraft.once = false;
+    alarmDraft.days = alarmDraft.days.includes(d) ? alarmDraft.days.filter((x) => x !== d) : [...alarmDraft.days, d].sort();
+    b.classList.toggle('sel', alarmDraft.days.includes(d));
+  }));
+  $('#a-alldays').addEventListener('click', () => { alarmDraft.days = [0, 1, 2, 3, 4, 5, 6]; alarmDraft.once = false; sheetEl.querySelectorAll('[data-day]').forEach((b) => b.classList.add('sel')); });
+  sheetEl.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+    const [h, m] = b.dataset.preset.split(':').map(Number); alarmDraft.h = h; alarmDraft.m = m;
+    $('#a-h').value = String(h % 12 || 12); $('#a-m').value = String(m);
+    sheetEl.querySelectorAll('[data-mer]').forEach((x) => x.classList.toggle('sel', x.dataset.mer === (h >= 12 ? 'pm' : 'am')));
+    sync();
+  }));
+  $('#a-save').addEventListener('click', () => {
+    const label = ($('#a-label').value || '').trim();
+    alarms.push({ id: 'al-' + Date.now(), h: alarmDraft.h, m: alarmDraft.m, days: alarmDraft.days.length ? alarmDraft.days : [new Date().getDay()], label, on: true, once: alarmDraft.days.length === 0 });
+    saveAlarms(); ensureAudio();
+    if ('Notification' in window && Notification.permission === 'default') { try { Notification.requestPermission(); } catch {} }
+    if (navigator.vibrate) navigator.vibrate(20);
+    if (view === 'home') renderHome();
+    openAlarmSheet();
+  });
+  sheetEl.querySelectorAll('[data-toggle]').forEach((b) => b.addEventListener('click', () => {
+    const a = alarms.find((x) => x.id === b.dataset.toggle); if (!a) return; a.on = !a.on; saveAlarms(); if (view === 'home') renderHome(); openAlarmSheet();
+  }));
+  sheetEl.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+    alarms = alarms.filter((x) => x.id !== b.dataset.del); saveAlarms(); if (view === 'home') renderHome(); openAlarmSheet();
+  }));
+}
+
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; } }
+  if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}
+document.addEventListener('click', ensureAudio, true);
+
+function beep() {
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime;
+  [0, 0.28].forEach((off) => {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = off ? 1046 : 880;
+    g.gain.setValueAtTime(0.0001, t + off);
+    g.gain.exponentialRampToValueAtTime(0.32, t + off + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + off + 0.22);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t + off); o.stop(t + off + 0.26);
+  });
+}
+
+let ringing = null, ringTimer = null, lastRingKey = null;
+function startRing(a) {
+  ringing = a; ensureAudio();
+  ringEl.innerHTML = `<div class="r-time">${timeText(a.h, a.m)}</div>
+    <div class="r-label">${esc(a.label || 'حان وقت المنبه')}</div>
+    <div class="r-btns"><button class="btn" id="r-stop">إيقاف</button><button class="btn ghost" id="r-snooze">تأجيل ٥ دقائق</button></div>`;
+  ringEl.classList.add('open');
+  beep(); ringTimer = setInterval(beep, 1500);
+  if (navigator.vibrate) navigator.vibrate([700, 400, 700, 400, 700]);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { new Notification('المنبه', { body: a.label || 'حان وقت المنبه', tag: 'adhkar-alarm' }); } catch {}
+  }
+  $('#r-stop').addEventListener('click', () => {
+    stopRing();
+    if (a.once) { a.on = false; saveAlarms(); }
+    if (view === 'home') renderHome();
+  });
+  $('#r-snooze').addEventListener('click', () => {
+    stopRing();
+    const t = new Date(Date.now() + 5 * 60000);
+    alarms.push({ id: 'sn-' + Date.now(), h: t.getHours(), m: t.getMinutes(), days: [t.getDay()], label: (a.label || 'منبه') + ' (تأجيل)', on: true, once: true });
+    saveAlarms();
+    if (view === 'home') renderHome();
+  });
+}
+function stopRing() {
+  clearInterval(ringTimer); ringTimer = null; ringing = null;
+  ringEl.classList.remove('open'); ringEl.innerHTML = '';
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+setInterval(() => {
+  const now = new Date();
+  if (ringing) return;
+  const key = `${now.toDateString()}-${now.getHours()}-${now.getMinutes()}`;
+  if (key === lastRingKey) return;
+  const due = alarms.find((a) => a.on && a.h === now.getHours() && a.m === now.getMinutes() && (a.once || a.days.includes(now.getDay())));
+  if (due) { lastRingKey = key; startRing(due); }
+}, 1000);
+
+/* ---- calculator ---- */
+let calcExpr = '';
+let calcEcho = '';
+function calcTokens(expr) { return expr.match(/\d+(?:\.\d+)?|[+\-*/]/g) || []; }
+function calcEval(expr) {
+  const toks = calcTokens(expr);
+  if (!toks.length) return null;
+  const prec = { '+': 1, '-': 1, '*': 2, '/': 2 };
+  const out = [], ops = [];
+  for (const tk of toks) {
+    if (/^\d/.test(tk)) out.push(parseFloat(tk));
+    else {
+      while (ops.length && prec[ops[ops.length - 1]] >= prec[tk]) out.push(ops.pop());
+      ops.push(tk);
+    }
+  }
+  while (ops.length) out.push(ops.pop());
+  const st = [];
+  for (const tk of out) {
+    if (typeof tk === 'number') { st.push(tk); continue; }
+    const b = st.pop(), a = st.pop();
+    if (a === undefined || b === undefined) return null;
+    st.push(tk === '+' ? a + b : tk === '-' ? a - b : tk === '*' ? a * b : a / b);
+  }
+  const r = st.pop();
+  if (r === undefined || !isFinite(r)) return null;
+  return Math.round(r * 1e10) / 1e10;
+}
+function calcResultText() {
+  const r = calcEval(calcExpr);
+  if (r === null) return '';
+  const s = String(r);
+  return toAr(s.length > 14 ? r.toExponential(6) : s);
+}
+function calcPretty(expr) {
+  if (!expr) return '٠';
+  return toAr(expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−').replace(/\./g, '٫'));
+}
+function refreshCalc() {
+  const e = $('#calc-expr'), r = $('#calc-res');
+  if (!e || !r) return;
+  e.textContent = calcEcho || calcPretty(calcExpr);
+  const val = calcResultText();
+  if (calcEcho) { r.textContent = val; return; }
+  const live = val && calcExpr && /[+\-*/]/.test(calcExpr) && !/[+\-*/]$/.test(calcExpr);
+  r.textContent = live ? '= ' + val : '';
+}
+function calcPress(k) {
+  if (k !== '=') calcEcho = '';
+  if (k === 'C') { calcExpr = ''; }
+  else if (k === 'DEL') { calcExpr = calcExpr.slice(0, -1); }
+  else if (k === '=') {
+    const r = calcEval(calcExpr);
+    if (r !== null && /[+\-*/]/.test(calcExpr)) { calcEcho = calcPretty(calcExpr) + ' ='; calcExpr = String(r); }
+  } else if (k === '%') {
+    calcExpr = calcExpr.replace(/(\d+(?:\.\d+)?)$/, (m) => String(parseFloat(m) / 100));
+  } else if (k === '.') {
+    const last = calcExpr.split(/[+\-*/]/).pop();
+    if (!last.includes('.')) calcExpr += (last === '' ? '0.' : '.');
+  } else if ('+-*/'.includes(k)) {
+    if (!calcExpr && k !== '-') return;
+    if (/[+\-*/]$/.test(calcExpr)) calcExpr = calcExpr.slice(0, -1);
+    calcExpr += k;
+  } else { calcExpr += k; }
+  refreshCalc();
+}
+function openCalcSheet() {
+  const keys = [
+    ['C', 'fn'], ['DEL', 'fn'], ['%', 'fn'], ['/', 'op'],
+    ['7', ''], ['8', ''], ['9', ''], ['*', 'op'],
+    ['4', ''], ['5', ''], ['6', ''], ['-', 'op'],
+    ['1', ''], ['2', ''], ['3', ''], ['+', 'op'],
+    ['0', 'zero'], ['.', 'dot'], ['=', 'eq wide'],
+  ];
+  const label = { C: 'مسح', DEL: '⌫', '%': '٪', '/': '÷', '*': '×', '-': '−', '+': '+', '=': '=', '.': '٫', '0': '٠' };
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">الحاسبة</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <div class="calc-display"><div class="calc-expr" id="calc-expr">٠</div><div class="calc-res" id="calc-res"></div></div>
+    <div class="calc-keys">${keys.map(([k, cls]) => `<button class="ck ${cls}" data-k="${k}" aria-label="${label[k] || k}">${label[k] || toAr(k)}</button>`).join('')}</div>
+    <p class="caption" style="margin-top:10px">حاسبة محلية بالكامل، لا تُرسل أي أرقام لأي جهة.</p>`);
+  refreshCalc();
+  sheetEl.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => calcPress(b.dataset.k)));
+  const onKey = (e) => {
+    if (!sheetEl.classList.contains('open')) return;
+    const k = e.key;
+    if (/^[0-9]$/.test(k)) calcPress(k);
+    else if (k === '.' || k === ',' ) calcPress('.');
+    else if (k === '+' || k === '-' || k === '*' || k === '/') calcPress(k);
+    else if (k === 'Enter' || k === '=') { e.preventDefault(); calcPress('='); }
+    else if (k === 'Backspace') { e.preventDefault(); calcPress('DEL'); }
+    else if (k === 'Escape') closeSheet();
+    else return;
+    e.preventDefault();
+  };
+  document.addEventListener('keydown', onKey);
+  const obs = new MutationObserver(() => {
+    if (!sheetEl.classList.contains('open')) { document.removeEventListener('keydown', onKey); obs.disconnect(); }
+  });
+  obs.observe(sheetEl, { attributes: true, attributeFilter: ['class'] });
 }
 
 render();
