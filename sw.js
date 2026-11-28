@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'adhkar-static-v5';
+const STATIC_CACHE = 'adhkar-static-v6';
 const API_CACHE = 'adhkar-api-v1';
 const STATIC_ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'quran.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/amiri-quran.woff2'];
 
