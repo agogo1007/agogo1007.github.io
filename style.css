@@ -194,3 +194,12 @@ a.ext { color: var(--primary); font-weight: 600; }
 }
 .ayah-roz.small { min-width: 24px; height: 24px; font-size: 11px; margin-inline-end: 6px; }
 .tafsir-sect .tafsir-box { margin-bottom: 8px; }
+
+/* Hijri calendar grid */
+.hcal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 14px 0; }
+.hcell { background: #fff; border: 1px solid var(--border, #e8e2d5); border-radius: 10px; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; }
+.hcell.hhead { background: transparent; border: none; min-height: 0; font-weight: 700; color: var(--primary); font-size: 13px; }
+.hcell.hempty { background: transparent; border: none; }
+.hcell .hday { font-weight: 700; font-size: 16px; }
+.hcell .gday { font-size: 11px; color: var(--muted, #8a8577); }
+.hcell.htoday { border-color: var(--gold, #b98a2f); background: #fdf6e5; box-shadow: 0 0 0 1px var(--gold, #b98a2f) inset; }
