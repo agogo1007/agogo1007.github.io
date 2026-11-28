@@ -1,6 +1,6 @@
-const STATIC_CACHE = 'adhkar-static-v8';
+const STATIC_CACHE = 'adhkar-static-v9';
 const API_CACHE = 'adhkar-api-v1';
-const STATIC_ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'quran.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/amiri-quran.woff2'];
+const STATIC_ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'quran.js', 'hikam.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'fonts/amiri-quran.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(STATIC_ASSETS)).then(() => self.skipWaiting()));

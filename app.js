@@ -134,6 +134,7 @@ function renderHome() {
   const geo = getGeo();
   main.innerHTML = `
     <section id="prayer-card"></section>
+    ${wisdomCardHTML()}
     ${toolsRowHTML()}
     <div class="shortcuts">
       <button class="sc" data-nav="quran"><span class="sc-ic">۞</span>القرآن</button>
@@ -170,6 +171,7 @@ function renderHome() {
     }).join('')}`;
   main.querySelectorAll('[data-nav]').forEach((b) => b.addEventListener('click', () => { view = b.dataset.nav; render(); }));
   wireTools();
+  wireWisdom();
   main.querySelectorAll('[data-goto-surah]').forEach((b) => b.addEventListener('click', () => openSurah(Number(b.dataset.gotoSurah))));
   main.querySelectorAll('[data-wird]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.wird; day.wird[id] = (day.wird[id] ?? 0) + 1; saveDay(); renderHome(); }));
   main.querySelectorAll('[data-wird10]').forEach((b) => b.addEventListener('click', () => { const id = b.dataset.wird10; day.wird[id] = (day.wird[id] ?? 0) + 10; saveDay(); renderHome(); }));
@@ -782,5 +784,134 @@ function openCalcSheet() {
   });
   obs.observe(sheetEl, { attributes: true, attributeFilter: ['class'] });
 }
+
+// ---------- حكمة اليوم ----------
+const HIKAM_LIKES_KEY = 'adhkar.hikam.likes.v1';
+const HIKAM_NOTIF_KEY = 'adhkar.hikam.notif.v1';
+let hikamLikes = loadJSON(HIKAM_LIKES_KEY, []);
+const saveHikamLikes = () => saveJSON(HIKAM_LIKES_KEY, hikamLikes);
+const isHikamLiked = (id) => hikamLikes.includes(id);
+const DAY_MS = 86400000;
+const dayNumber = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+const hikamForDate = (d) => HIKAM[((dayNumber(d) % HIKAM.length) + HIKAM.length) % HIKAM.length];
+const hikamDayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+function hikamSource(it) {
+  return it.kind === 'quran' ? `سورة ${it.surah} — الآية ${toAr(it.a)}` : `${it.book} (${toAr(it.num)}) — ${it.grade}`;
+}
+function hikamLink(it) { return it.kind === 'quran' ? `https://quran.com/${it.s}/${it.a}` : it.link; }
+function hikamDateLabel(d) {
+  try { return new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(d); } catch { return ''; }
+}
+function toggleHikamLike(id) {
+  hikamLikes = isHikamLiked(id) ? hikamLikes.filter((x) => x !== id) : [...hikamLikes, id];
+  saveHikamLikes();
+  if (navigator.vibrate) navigator.vibrate(12);
+}
+function hikamNotif() { return loadJSON(HIKAM_NOTIF_KEY, { on: false, h: 8, m: 0, last: '' }); }
+function saveHikamNotif(s) { saveJSON(HIKAM_NOTIF_KEY, s); }
+
+function wisdomCardHTML() {
+  const it = hikamForDate(new Date());
+  const liked = isHikamLiked(it.id);
+  const n = hikamNotif();
+  return `<section class="wisdom">
+    <div class="wc-head">
+      <span class="wc-badge">حكمة اليوم</span>
+      <button class="wc-more" id="wisdom-history">السجل${n.on ? ` · تنبيه ${timeText(n.h, n.m)}` : ''}</button>
+    </div>
+    <p class="wc-text ${it.kind === 'quran' ? 'quran-text' : ''}">${esc(it.text)}</p>
+    <div class="wc-foot">
+      <span class="wc-src">${esc(hikamSource(it))}</span>
+      <span class="wc-actions">
+        <a class="wc-link" href="${hikamLink(it)}" target="_blank" rel="noopener">المصدر</a>
+        <button class="like ${liked ? 'on' : ''}" id="wisdom-like" aria-pressed="${liked ? 'true' : 'false'}" aria-label="إعجاب">${liked ? '♥' : '♡'}</button>
+      </span>
+    </div>
+  </section>`;
+}
+function wireWisdom() {
+  const lb = $('#wisdom-like');
+  if (lb) lb.addEventListener('click', () => { toggleHikamLike(hikamForDate(new Date()).id); renderHome(); });
+  const hb = $('#wisdom-history');
+  if (hb) hb.addEventListener('click', () => openWisdomSheet(false));
+}
+
+function openWisdomSheet(likedOnly) {
+  const n = hikamNotif();
+  const today = new Date();
+  const rows = [];
+  for (let i = 0; i < HIKAM.length; i++) {
+    const d = new Date(today); d.setDate(d.getDate() - i);
+    const it = hikamForDate(d);
+    if (likedOnly && !isHikamLiked(it.id)) continue;
+    rows.push({ d, it, isToday: i === 0 });
+  }
+  const hours = Array.from({ length: 12 }, (_, i) => i + 1);
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">حكمة اليوم</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <div class="notif-box">
+      <div class="nb-row">
+        <span class="nb-label">تنبيه يومي بالحكمة<small>${n.on ? `الساعة ${timeText(n.h, n.m)}` : 'غير مفعّل'}</small></span>
+        <button class="switch ${n.on ? 'on' : ''}" id="hikam-notif" aria-label="تفعيل تنبيه الحكمة"></button>
+      </div>
+      ${n.on ? `<div class="alarm-inputs" style="justify-content:flex-start;margin:8px 0 0">
+        <select id="hikam-h" aria-label="الساعة">${hours.map((x) => `<option value="${x}" ${x === (n.h % 12 || 12) ? 'selected' : ''}>${toAr(pad2(x))}</option>`).join('')}</select>
+        <span class="alarm-colon">:</span>
+        <select id="hikam-m" aria-label="الدقيقة">${Array.from({ length: 60 }, (_, i) => i).map((x) => `<option value="${x}" ${x === n.m ? 'selected' : ''}>${toAr(pad2(x))}</option>`).join('')}</select>
+        <div class="merid"><button data-hmer="am" class="${n.h < 12 ? 'sel' : ''}">ص</button><button data-hmer="pm" class="${n.h >= 12 ? 'sel' : ''}">م</button></div>
+      </div>` : ''}
+      ${n.blocked && !n.on ? '<p class="caption" style="margin:8px 0 0;color:#a2402f">المتصفح رفض إذن الإشعارات. افتح إعدادات الموقع في المتصفح واسمح بالإشعارات، ثم فعّل التنبيه.</p>' : ''}
+      <p class="caption" style="margin:8px 0 0">التنبيه يظهر إذا كان التطبيق مفتوحًا في وقته، أو أول ما تفتحه بعد الوقت. لا يعمل والتطبيق مغلق تمامًا — هذا قيد المتصفحات، ولا يعوّض منبه الهاتف.</p>
+    </div>
+    <div class="chips">
+      <button class="chip ${likedOnly ? '' : 'active'}" data-hfilter="all">كل الأيام</button>
+      <button class="chip ${likedOnly ? 'active' : ''}" data-hfilter="liked">المفضلة (${fmt(hikamLikes.length)})</button>
+    </div>
+    <p class="caption">حكمة كل يوم ثابتة، فما فاتك يوم تجده هنا في أي وقت. المجموعة ${fmt(HIKAM.length)} نصًّا موثقًا تعمل دون اتصال.</p>
+    ${rows.map(({ d, it, isToday }) => `<article class="hrow ${isToday ? 'today' : ''}">
+      <div class="hr-head"><span class="hr-date">${esc(hikamDateLabel(d))}${isToday ? ' · اليوم' : ''}</span>
+        <button class="like ${isHikamLiked(it.id) ? 'on' : ''}" data-hlike="${it.id}" aria-label="إعجاب">${isHikamLiked(it.id) ? '♥' : '♡'}</button></div>
+      <p class="hr-text ${it.kind === 'quran' ? 'quran-text' : ''}">${esc(it.text)}</p>
+      <div class="hr-foot"><span class="hr-src">${esc(hikamSource(it))}</span><a class="ext" href="${hikamLink(it)}" target="_blank" rel="noopener">المصدر</a></div>
+    </article>`).join('') || '<p class="caption">لا مفضلة بعد — اضغط القلب على أي حكمة.</p>'}`);
+  $('#hikam-notif').addEventListener('click', async () => {
+    const cur = hikamNotif();
+    if (cur.on) { cur.on = false; saveHikamNotif(cur); openWisdomSheet(likedOnly); return; }
+    let granted = false;
+    if ('Notification' in window) {
+      try { granted = (await Notification.requestPermission()) === 'granted'; } catch { granted = false; }
+    }
+    cur.on = granted; cur.blocked = !granted;
+    saveHikamNotif(cur);
+    openWisdomSheet(likedOnly);
+    if (granted) maybeShowHikamNotification();
+  });
+  const hSel = $('#hikam-h'), mSel = $('#hikam-m');
+  if (hSel) hSel.addEventListener('change', (e) => { const c = hikamNotif(); const v = Number(e.target.value) % 12; c.h = c.h >= 12 ? v + 12 : v; saveHikamNotif(c); openWisdomSheet(likedOnly); });
+  if (mSel) mSel.addEventListener('change', (e) => { const c = hikamNotif(); c.m = Number(e.target.value); saveHikamNotif(c); openWisdomSheet(likedOnly); });
+  sheetEl.querySelectorAll('[data-hmer]').forEach((b) => b.addEventListener('click', () => {
+    const c = hikamNotif(); const pm = b.dataset.hmer === 'pm';
+    c.h = (c.h % 12) + (pm ? 12 : 0); saveHikamNotif(c); openWisdomSheet(likedOnly);
+  }));
+  sheetEl.querySelectorAll('[data-hfilter]').forEach((b) => b.addEventListener('click', () => openWisdomSheet(b.dataset.hfilter === 'liked')));
+  sheetEl.querySelectorAll('[data-hlike]').forEach((b) => b.addEventListener('click', () => { toggleHikamLike(b.dataset.hlike); openWisdomSheet(likedOnly); }));
+}
+
+function maybeShowHikamNotification() {
+  const s = hikamNotif();
+  if (!s.on) return;
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const now = new Date();
+  const target = new Date(now); target.setHours(s.h, s.m, 0, 0);
+  if (now < target) return;
+  if (s.last === hikamDayKey(now)) return;
+  const it = hikamForDate(now);
+  const body = it.text.length > 120 ? it.text.slice(0, 120) + '…' : it.text;
+  try { new Notification('حكمة اليوم', { body: `${body}\n${hikamSource(it)}`, tag: 'adhkar-hikam', icon: 'icon-192.png', dir: 'rtl' }); } catch {}
+  s.last = hikamDayKey(now); saveHikamNotif(s);
+}
+setInterval(maybeShowHikamNotification, 60000);
+setTimeout(maybeShowHikamNotification, 5000);
 
 render();
