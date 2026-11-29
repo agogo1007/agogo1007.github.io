@@ -529,6 +529,73 @@ function daysText(a) {
 const ICON_ALARM = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.2"/><path d="M12 9.6V13l2.4 1.6"/><path d="M5 3.6 2.6 6"/><path d="M19 3.6 21.4 6"/></svg>`;
 const ICON_CALC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.4" y="2.8" width="15.2" height="18.4" rx="3"/><path d="M8 7.4h8"/><path d="M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 16.2h.01M12 16.2h.01M15.4 16.2h.01"/></svg>`;
 
+
+// ---------- إذاعة القرآن (بث مباشر من MP3Quran.net، لا نستضيف أي تسجيل) ----------
+const RADIOS = [
+  { id: 'basit', name: 'عبدالباسط عبدالصمد', note: 'مرتّل، حفص عن عاصم', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad' },
+  { id: 'basit-m', name: 'عبدالباسط عبدالصمد', note: 'المصحف المجوّد', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad_mojawwad' },
+  { id: 'minshawi', name: 'محمد صديق المنشاوي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi' },
+  { id: 'husary', name: 'محمود خليل الحصري', note: 'مرتّل', url: 'https://backup.qurango.net/radio/mahmoud_khalil_alhussary' },
+  { id: 'mustafa', name: 'مصطفى إسماعيل', note: 'تلاوات', url: 'https://backup.qurango.net/radio/mustafa_ismail' },
+  { id: 'afasy', name: 'مشاري العفاسي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/mishary_alafasi' },
+  { id: 'sudais', name: 'عبدالرحمن السديس', note: 'مرتّل', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes' },
+  { id: 'shuraim', name: 'سعود الشريم', note: 'مرتّل', url: 'https://backup.qurango.net/radio/saud_alshuraim' },
+  { id: 'maher', name: 'ماهر المعيقلي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/maher' },
+];
+const radioAudio = new Audio();
+radioAudio.preload = 'none';
+let radioCur = null, radioState = 'idle';
+const ICON_RADIO = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M7 8 17 3.5"/><circle cx="16.5" cy="14" r="2.6"/><path d="M6.5 12h4M6.5 15h4"/></svg>`;
+function radioSet(state) {
+  radioState = state;
+  const el = $('#radio-now'); if (el) el.innerHTML = radioNowHTML();
+  document.querySelectorAll('[data-radio]').forEach((b) => {
+    const on = radioCur && b.dataset.radio === radioCur.id && (radioState === 'playing' || radioState === 'loading');
+    b.classList.toggle('playing', !!on);
+    b.querySelector('.rd-btn').textContent = on ? '⏸' : '▶';
+  });
+  const m = $('#radio-meta'); if (m) m.textContent = radioMetaText();
+}
+function radioMetaText() {
+  if (!radioCur) return 'بث مباشر · اضغط لتشغيل';
+  return ({ loading: 'جارٍ الاتصال…', playing: 'يُبثّ الآن', error: 'تعذّر الاتصال، تحقق من الإنترنت', idle: 'متوقف' })[radioState] || '';
+}
+function radioNowHTML() {
+  if (!radioCur) return '<p class="caption" style="margin:0">اختر قارئًا لبدء البث المباشر.</p>';
+  return `<div class="rn-name">${esc(radioCur.name)}</div><div class="rn-note">${esc(radioCur.note)} · ${esc(radioMetaText())}</div>`;
+}
+function radioToggle(id) {
+  const r = RADIOS.find((x) => x.id === id); if (!r) return;
+  if (radioCur && radioCur.id === id && radioState !== 'idle' && radioState !== 'error') { radioStop(); return; }
+  radioCur = r; radioSet('loading');
+  radioAudio.src = r.url; radioAudio.play().catch(() => radioSet('error'));
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'إذاعة القرآن الكريم', artist: r.name, album: 'بث مباشر — MP3Quran.net', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.setActionHandler('pause', radioStop); navigator.mediaSession.setActionHandler('stop', radioStop); } catch {}
+  }
+}
+function radioStop() { radioAudio.pause(); radioAudio.removeAttribute('src'); radioAudio.load(); radioSet('idle'); }
+radioAudio.addEventListener('playing', () => radioSet('playing'));
+radioAudio.addEventListener('waiting', () => { if (radioCur && radioState !== 'idle') radioSet('loading'); });
+radioAudio.addEventListener('error', () => { if (radioCur && radioAudio.getAttribute('src')) radioSet('error'); });
+function radioCardHTML() {
+  return `<button class="tool-card radio" id="open-radio" aria-label="إذاعة القرآن">
+    <span class="tc-ic">${ICON_RADIO}</span>
+    <span class="tc-body"><span class="tc-name">إذاعة القرآن الكريم</span><span class="tc-sub">بث مباشر · عبدالباسط عبدالصمد وغيره</span></span>
+    <span class="tc-meta" id="radio-meta">${esc(radioMetaText())}</span>
+  </button>`;
+}
+function openRadioSheet() {
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">إذاعة القرآن الكريم</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <div class="radio-now" id="radio-now">${radioNowHTML()}</div>
+    ${RADIOS.map((r) => `<button class="radio-row ${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? 'playing' : ''}" data-radio="${r.id}">
+      <span class="rd-btn">${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? '⏸' : '▶'}</span>
+      <span class="rd-txt"><span class="rd-name">${esc(r.name)}</span><span class="rd-note">${esc(r.note)}</span></span>
+    </button>`).join('')}
+    <p class="caption">بث مباشر يصلك من خوادم <a class="ext" href="https://mp3quran.net" target="_blank" rel="noopener">MP3Quran.net</a>؛ التطبيق لا يستضيف ولا ينسخ أي تسجيل. يحتاج اتصالًا بالإنترنت، وقد يستهلك باقة البيانات. يتوقف البث إذا أُغلق التطبيق.</p>`);
+  sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
+}
+
 function toolsRowHTML() {
   const n = nextAlarm();
   const alarmMeta = n ? `التالي ${timeText(n.a.h, n.a.m)}` : 'اضغط لضبط منبه';
@@ -543,11 +610,13 @@ function toolsRowHTML() {
       <span class="tc-body"><span class="tc-name">الحاسبة</span><span class="tc-sub">دون مغادرة التطبيق</span></span>
       <span class="tc-meta">+ − × ÷</span>
     </button>
-  </div>`;
+  </div>
+  ${radioCardHTML()}`;
 }
 function wireTools() {
   const a = $('#open-alarm'); if (a) a.addEventListener('click', openAlarmSheet);
   const c = $('#open-calc'); if (c) c.addEventListener('click', openCalcSheet);
+  const rd = $('#open-radio'); if (rd) rd.addEventListener('click', openRadioSheet);
 }
 
 function prayerPresets() {
