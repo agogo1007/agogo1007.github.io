@@ -67,7 +67,8 @@ function render() {
   clearInterval(homeTimer); homeTimer = null;
   ({ home: renderHome, adhkar: renderAdhkar, quran: renderQuran, khatma: renderKhatma, tasbeeh: renderTasbeeh, qibla: renderQibla, hijri: renderHijri, about: renderAbout })[view]();
   document.querySelectorAll('.tab').forEach((t) => t.classList.toggle('active', t.dataset.view === view));
-  $('#view-title').textContent = { home: 'أذكاري', adhkar: 'الأذكار الموثقة', quran: 'القرآن الكريم', khatma: 'متابعة ختمة القرآن', tasbeeh: 'السبحة', qibla: 'اتجاه القبلة', hijri: 'التقويم الهجري', about: 'عن التطبيق' }[view];
+  $('#view-title').textContent = { qibla: 'اتجاه القبلة', hijri: 'التقويم الهجري' }[view] || 'أذكاري';
+  document.title = ({ home: 'أذكاري', adhkar: 'الأذكار', quran: 'القرآن الكريم', khatma: 'الختمة', tasbeeh: 'السبحة', qibla: 'اتجاه القبلة', hijri: 'التقويم الهجري', about: 'عن التطبيق' }[view] || 'أذكاري') + ' — أذكاري';
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => { view = t.dataset.view; render(); }));
@@ -152,15 +153,10 @@ function renderHome() {
     ${wisdomCardHTML()}
     ${toolsRowHTML()}
     <div class="shortcuts">
-      <button class="sc" data-nav="quran"><span class="sc-ic">۞</span>القرآن</button>
-      <button class="sc" data-nav="adhkar"><span class="sc-ic">✦</span>الأذكار</button>
-      <button class="sc" data-nav="tasbeeh"><span class="sc-ic">●</span>السبحة</button>
-      <button class="sc" data-nav="khatma"><span class="sc-ic">✓</span>الختمة</button>
       <button class="sc" data-goto-surah="${mark ? mark.surah : 1}"><span class="sc-ic">❖</span>${mark ? 'أكمل القراءة' : 'ابدأ القراءة'}</button>
-      <button class="sc" data-nav="qibla"><span class="sc-ic">🕋</span>القبلة</button>
+      <button class="sc" data-nav="qibla"><span class="sc-ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>القبلة</button>
       <button class="sc" data-nav="hijri"><span class="sc-ic">☾</span>التاريخ الهجري</button>
-      <button class="sc" data-nav="about"><span class="sc-ic">؟</span>عن التطبيق</button>
-    </div>
+          </div>
     <h2 class="section">وردك اليومي</h2>
     ${WIRD_COUNTERS.map((w) => {
       const val = day.wird[w.id] ?? 0; const done = val >= w.target;
@@ -204,7 +200,7 @@ function renderTasbeeh() {
     <p class="caption">اختر الذكر والهدف ثم اضغط الدائرة. يُحفظ مجموعك على جهازك.</p>
     <div class="chips">${TASBEEH_PRESETS.map((d) => `<button class="chip ${d === t.dhikr ? 'sel' : ''}" data-dhikr="${esc(d)}">${esc(d)}</button>`).join('')}</div>
     <div class="tasbeeh-dhikr">${esc(t.dhikr)}</div>
-    <button class="tasbeeh-btn" id="tcount" aria-label="عد"><span class="tb-num">${fmt(t.count)}</span><span class="tb-tgt">${t.target ? `من ${fmt(t.target)}` : 'بلا هدف'}</span></button>
+    <button class="tasbeeh-btn" id="tcount" aria-label="عد"><span class="tb-num">${t.count}</span><span class="tb-tgt">${t.target ? `من ${fmt(t.target)}` : 'بلا هدف'}</span></button>
     <div class="chips">${[33, 100, 1000, 0].map((x) => `<button class="chip ${x === t.target ? 'sel' : ''}" data-target="${x}">${x === 0 ? 'بلا هدف' : fmt(x)}</button>`).join('')}</div>
     <div class="foot-row"><span class="caption">المجموع الكلي: ${fmt(t.total)}</span><button class="btn ghost small" id="treset">تصفير العدّاد</button></div>`;
   const btn = $('#tcount');
@@ -213,7 +209,7 @@ function renderTasbeeh() {
     if (t.target && t.count >= t.target) { t.count = 0; if (navigator.vibrate) navigator.vibrate(80); }
     else if (navigator.vibrate) navigator.vibrate(15);
     save();
-    btn.querySelector('.tb-num').textContent = fmt(t.count);
+    btn.querySelector('.tb-num').textContent = t.count;
     btn.querySelector('.tb-tgt').textContent = t.target ? `من ${fmt(t.target)}` : 'بلا هدف';
     main.querySelectorAll('.foot-row .caption').forEach((c) => { c.textContent = `المجموع الكلي: ${fmt(t.total)}`; });
   });
@@ -577,7 +573,7 @@ function radioSet(state) {
   const m = $('#radio-meta'); if (m) m.textContent = radioMetaText();
 }
 function radioMetaText() {
-  if (!radioCur) return 'بث مباشر · اضغط لتشغيل';
+  if (!radioCur) return 'اضغط للتشغيل';
   return ({ loading: 'جارٍ الاتصال…', playing: 'يُبثّ الآن', error: 'تعذّر الاتصال، تحقق من الإنترنت', idle: 'متوقف' })[radioState] || '';
 }
 function radioNowHTML() {
@@ -600,7 +596,7 @@ radioAudio.addEventListener('error', () => { if (radioCur && radioAudio.getAttri
 function radioCardHTML() {
   return `<button class="tool-card radio" id="open-radio" aria-label="إذاعة القرآن">
     <span class="tc-ic">${ICON_RADIO}</span>
-    <span class="tc-body"><span class="tc-name">إذاعة القرآن الكريم</span><span class="tc-sub">بث مباشر · عبدالباسط عبدالصمد وغيره</span></span>
+    <span class="tc-body"><span class="tc-name">إذاعة القرآن الكريم</span><span class="tc-sub">قرّاء وتفسير · بث مباشر</span></span>
     <span class="tc-meta" id="radio-meta">${esc(radioMetaText())}</span>
   </button>`;
 }
@@ -621,8 +617,7 @@ const ICON_SHIELD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function ruqyahCardHTML() {
   return `<button class="tool-card ruqyah" id="open-ruqyah" aria-label="الرقية الشرعية">
     <span class="tc-ic">${ICON_SHIELD}</span>
-    <span class="tc-body"><span class="tc-name">الرقية الشرعية</span><span class="tc-sub">استماع وقراءة · آيات وأدعية مروية</span></span>
-    <span class="tc-meta">بمصادرها</span>
+    <span class="tc-body"><span class="tc-name">الرقية الشرعية</span><span class="tc-sub">استماع وقراءة · بمصادرها</span></span>
   </button>`;
 }
 function ruqyahText(q) {
@@ -664,8 +659,7 @@ const ICON_LESSON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 function sharawiCardHTML() {
   return `<button class="tool-card sharawi" id="open-sharawi" aria-label="دروس الشعراوي">
     <span class="tc-ic">${ICON_LESSON}</span>
-    <span class="tc-body"><span class="tc-name">دروس الشيخ الشعراوي</span><span class="tc-sub">القناة الرسمية على يوتيوب</span></span>
-    <span class="tc-meta">تفسير وخواطر وقصص</span>
+    <span class="tc-body"><span class="tc-name">دروس الشيخ الشعراوي</span><span class="tc-sub">تفسير وخواطر وقصص · القناة الرسمية</span></span>
   </button>`;
 }
 function openSharawiSheet() {
@@ -698,9 +692,12 @@ function toolsRowHTML() {
       <span class="tc-meta">+ − × ÷</span>
     </button>
   </div>
-  ${radioCardHTML()}
-  ${sharawiCardHTML()}
-  ${ruqyahCardHTML()}`;
+  <h2 class="section">استماع وتعلّم</h2>
+  <div class="media-list">
+    ${radioCardHTML()}
+    ${ruqyahCardHTML()}
+    ${sharawiCardHTML()}
+  </div>`;
 }
 function wireTools() {
   const a = $('#open-alarm'); if (a) a.addEventListener('click', openAlarmSheet);
