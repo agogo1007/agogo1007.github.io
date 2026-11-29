@@ -544,6 +544,8 @@ const ICON_CALC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 // ---------- إذاعة القرآن (بث مباشر من MP3Quran.net، لا نستضيف أي تسجيل) ----------
 const RADIOS = [
+  { id: 'egypt', official: true, hls: true, name: 'إذاعة القرآن الكريم من القاهرة', note: 'البث الرسمي — الهيئة الوطنية للإعلام (مصر)', url: 'https://service.webvideocore.net/CL1olYogIrDWvwqiIKK7eCxOS4PStqG9DuEjAr2ZjZQtvS3d4y9r0cvRhvS17SGN/a_7a4vuubc6mo8.m3u8' },
+  { id: 'ksa', official: true, name: 'إذاعة القرآن الكريم — السعودية', note: 'بث الإذاعة', url: 'https://stream.radiojar.com/0tpy1h0kxtzuv' },
   { id: 'basit', name: 'عبدالباسط عبدالصمد', note: 'مرتّل، حفص عن عاصم', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad' },
   { id: 'basit-m', name: 'عبدالباسط عبدالصمد', note: 'المصحف المجوّد', url: 'https://backup.qurango.net/radio/abdulbasit_abdulsamad_mojawwad' },
   { id: 'minshawi', name: 'محمد صديق المنشاوي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/mohammed_siddiq_alminshawi' },
@@ -580,23 +582,42 @@ function radioNowHTML() {
   if (!radioCur) return '<p class="caption" style="margin:0">اختر قارئًا لبدء البث المباشر.</p>';
   return `<div class="rn-name">${esc(radioCur.name)}</div><div class="rn-note">${esc(radioCur.note)} · ${esc(radioMetaText())}</div>`;
 }
+let radioHls = null, hlsLoading = null;
+function loadHlsLib() {
+  if (window.Hls) return Promise.resolve();
+  if (!hlsLoading) hlsLoading = new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'hls.min.js'; sc.onload = res; sc.onerror = () => { hlsLoading = null; rej(new Error('hls')); }; document.head.appendChild(sc); });
+  return hlsLoading;
+}
+function radioDestroyHls() { if (radioHls) { try { radioHls.destroy(); } catch {} radioHls = null; } }
+async function radioPlayHls(r) {
+  radioDestroyHls();
+  if (radioAudio.canPlayType('application/vnd.apple.mpegurl')) { radioAudio.src = r.url; radioAudio.play().catch(() => radioSet('error')); return; }
+  try { await loadHlsLib(); } catch { radioSet('error'); return; }
+  if (!window.Hls || !window.Hls.isSupported()) { radioSet('error'); return; }
+  if (radioCur !== r) return;
+  const h = new window.Hls({ lowLatencyMode: false });
+  radioHls = h;
+  h.on(window.Hls.Events.ERROR, (_e, d) => { if (d && d.fatal && radioCur === r) { radioDestroyHls(); radioSet('error'); } });
+  h.loadSource(r.url); h.attachMedia(radioAudio);
+  h.on(window.Hls.Events.MANIFEST_PARSED, () => { radioAudio.play().catch(() => radioSet('error')); });
+}
 function radioToggle(id) {
   const r = RADIOS.find((x) => x.id === id); if (!r) return;
   if (radioCur && radioCur.id === id && radioState !== 'idle' && radioState !== 'error') { radioStop(); return; }
   radioCur = r; radioSet('loading');
-  radioAudio.src = r.url; radioAudio.play().catch(() => radioSet('error'));
+  if (r.hls) { radioPlayHls(r); } else { radioDestroyHls(); radioAudio.src = r.url; radioAudio.play().catch(() => radioSet('error')); }
   if ('mediaSession' in navigator) {
-    try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'إذاعة القرآن الكريم', artist: r.name, album: 'بث مباشر — MP3Quran.net', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.setActionHandler('pause', radioStop); navigator.mediaSession.setActionHandler('stop', radioStop); } catch {}
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'إذاعة القرآن الكريم', artist: r.name, album: r.official ? 'بث رسمي مباشر' : 'بث مباشر — MP3Quran.net', artwork: [{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }); navigator.mediaSession.setActionHandler('pause', radioStop); navigator.mediaSession.setActionHandler('stop', radioStop); } catch {}
   }
 }
-function radioStop() { radioAudio.pause(); radioAudio.removeAttribute('src'); radioAudio.load(); radioSet('idle'); }
+function radioStop() { radioDestroyHls(); radioAudio.pause(); radioAudio.removeAttribute('src'); radioAudio.load(); radioSet('idle'); }
 radioAudio.addEventListener('playing', () => radioSet('playing'));
 radioAudio.addEventListener('waiting', () => { if (radioCur && radioState !== 'idle') radioSet('loading'); });
 radioAudio.addEventListener('error', () => { if (radioCur && radioAudio.getAttribute('src')) radioSet('error'); });
 function radioCardHTML() {
   return `<button class="tool-card radio" id="open-radio" aria-label="إذاعة القرآن">
     <span class="tc-ic">${ICON_RADIO}</span>
-    <span class="tc-body"><span class="tc-name">إذاعة القرآن الكريم</span><span class="tc-sub">قرّاء وتفسير · بث مباشر</span></span>
+    <span class="tc-body"><span class="tc-name">إذاعة القرآن الكريم</span><span class="tc-sub">إذاعة القاهرة الرسمية وقرّاء</span></span>
     <span class="tc-meta" id="radio-meta">${esc(radioMetaText())}</span>
   </button>`;
 }
@@ -604,11 +625,11 @@ function openRadioSheet() {
   openSheet(`
     <div class="sheet-head"><h2 class="sheet-title">إذاعة القرآن الكريم</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
     <div class="radio-now" id="radio-now">${radioNowHTML()}</div>
-    ${RADIOS.map((r) => `<button class="radio-row ${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? 'playing' : ''}" data-radio="${r.id}">
+    ${RADIOS.map((r, i) => `${i === 0 ? '<h3 class="section">الإذاعات الرسمية</h3>' : ''}${i === RADIOS.filter((x) => x.official).length ? '<h3 class="section">قرّاء وتفسير (MP3Quran.net)</h3>' : ''}<button class="radio-row ${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? 'playing' : ''}" data-radio="${r.id}">
       <span class="rd-btn">${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? '⏸' : '▶'}</span>
       <span class="rd-txt"><span class="rd-name">${esc(r.name)}</span><span class="rd-note">${esc(r.note)}</span></span>
     </button>`).join('')}
-    <p class="caption">بث مباشر يصلك من خوادم MP3Quran.net؛ التطبيق لا يستضيف ولا ينسخ أي تسجيل. يحتاج اتصالًا بالإنترنت، وقد يستهلك باقة البيانات. يتوقف البث إذا أُغلق التطبيق.</p>`);
+    <p class="caption">الإذاعات الرسمية تُبثّ من مواقعها الرسمية (إذاعة القرآن الكريم من القاهرة: الهيئة الوطنية للإعلام). تشغيل البث الرسمي يستخدم مكتبة hls.js (رخصة Apache-2.0). باقي القائمة بث مباشر يصلك من خوادم MP3Quran.net؛ التطبيق لا يستضيف ولا ينسخ أي تسجيل. يحتاج اتصالًا بالإنترنت، وقد يستهلك باقة البيانات. يتوقف البث إذا أُغلق التطبيق.</p>`);
   sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
 }
 
