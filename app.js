@@ -557,6 +557,7 @@ const RADIOS = [
   { id: 'sudais', name: 'عبدالرحمن السديس', note: 'مرتّل', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes' },
   { id: 'shuraim', name: 'سعود الشريم', note: 'مرتّل', url: 'https://backup.qurango.net/radio/saud_alshuraim' },
   { id: 'maher', name: 'ماهر المعيقلي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/maher' },
+  { id: 'roqiah', name: 'الرقية الشرعية', note: 'تلاوة مباشرة', url: 'https://backup.qurango.net/radio/roqiah' },
   { id: 'tafsir', name: 'تفسير القرآن الكريم', note: 'إذاعة تفسير صوتي', url: 'https://backup.qurango.net/radio/tafseer' },
   { id: 'tabari', name: 'الخلاصة من تفسير الطبري', note: 'تفسير صوتي', url: 'https://backup.qurango.net/radio/tabri' },
   { id: 'mukhtasar', name: 'المختصر في تفسير القرآن الكريم', note: 'تفسير صوتي', url: 'https://backup.qurango.net/radio/mukhtasartafsir' },
@@ -615,6 +616,37 @@ function openRadioSheet() {
   sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
 }
 
+// ---------- الرقية الشرعية ----------
+const ICON_SHIELD = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>`;
+function ruqyahCardHTML() {
+  return `<button class="tool-card ruqyah" id="open-ruqyah" aria-label="الرقية الشرعية">
+    <span class="tc-ic">${ICON_SHIELD}</span>
+    <span class="tc-body"><span class="tc-name">الرقية الشرعية</span><span class="tc-sub">استماع وقراءة · آيات وأدعية مروية</span></span>
+    <span class="tc-meta">بمصادرها</span>
+  </button>`;
+}
+function ruqyahText(q) {
+  if (q === 'KURSI') return KURSI;
+  if (q === 'MUAWWIDHAT') return [SURAH_112, SURAH_113, SURAH_114].map((s) => s.ayahs.join(' ')).join(' ');
+  return q;
+}
+function openRuqyahSheet() {
+  const playing = radioCur && radioCur.id === 'roqiah' && (radioState === 'playing' || radioState === 'loading');
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">الرقية الشرعية</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <button class="radio-row ${playing ? 'playing' : ''}" data-radio="roqiah">
+      <span class="rd-btn">${playing ? '⏸' : '▶'}</span>
+      <span class="rd-txt"><span class="rd-name">استماع إلى الرقية الشرعية</span><span class="rd-note">بث مباشر من MP3Quran.net</span></span>
+    </button>
+    <div class="radio-now" id="radio-now">${radioNowHTML()}</div>
+    <h3 class="section">آيات من القرآن</h3>
+    ${RUQYAH_AYAT.map((a) => `<div class="card ruq-item"><h4 class="ruq-title">${esc(a.t)}</h4><p class="dhikr-text quran-text">${esc(ruqyahText(a.q))}</p><p class="note">${esc(a.n)}</p><div class="src"><span>${esc(a.s)}</span>${srcBtn('https://sunnah.com/' + a.l, a.s)}</div></div>`).join('')}
+    <h3 class="section">أدعية ثابتة</h3>
+    ${RUQYAH_DUAS.map((a) => `<div class="card ruq-item"><p class="dhikr-text">${esc(a.t)}</p><p class="note">${esc(a.n)}</p><div class="src"><span>${esc(a.s)}</span>${srcBtn('https://sunnah.com/' + a.l, a.s)}</div></div>`).join('')}
+    <p class="caption">النصوص كلها آيات قرآنية أو أحاديث ثابتة مع مصدرها. الشفاء بيد الله، والرقية لا تغني عن مراجعة الطبيب. للتطبيق مساعدة الذكاء الاصطناعي في إعداده، فراجع أهل العلم فيما يخصك. الصوت بث مباشر من MP3Quran.net ولا يستضيفه التطبيق، ويحتاج اتصالًا بالإنترنت.</p>`);
+  sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
+}
+
 // ---------- دروس الشيخ الشعراوي (القناة الرسمية على يوتيوب؛ تشغيل عبر مشغّل يوتيوب المضمَّن، بلا إعادة استضافة) ----------
 const SHARAWI_LISTS = [
   { id: 'PLjdstnTfkW8jchY-Oa9pNdXhsFH8XTMVg', name: 'قصص الأنبياء' },
@@ -667,12 +699,14 @@ function toolsRowHTML() {
     </button>
   </div>
   ${radioCardHTML()}
-  ${sharawiCardHTML()}`;
+  ${sharawiCardHTML()}
+  ${ruqyahCardHTML()}`;
 }
 function wireTools() {
   const a = $('#open-alarm'); if (a) a.addEventListener('click', openAlarmSheet);
   const c = $('#open-calc'); if (c) c.addEventListener('click', openCalcSheet);
   const rd = $('#open-radio'); if (rd) rd.addEventListener('click', openRadioSheet);
+  const rq = $('#open-ruqyah'); if (rq) rq.addEventListener('click', openRuqyahSheet);
   const sh = $('#open-sharawi'); if (sh) sh.addEventListener('click', openSharawiSheet);
 }
 

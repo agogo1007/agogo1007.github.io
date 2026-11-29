@@ -435,3 +435,6 @@ a.ext { color: var(--primary); font-weight: 600; }
 .srcbtn{background:none;border:0;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
 .src-url{background:#f5eefa;border-radius:10px;padding:8px 10px;word-break:break-all;font-size:.85rem;margin:6px 0}
 .note-list{padding-inline-start:18px;line-height:1.9}
+.tool-card.ruqyah { width: 100%; margin: 10px 0 0; background: linear-gradient(150deg, #3b1466, #6a2c9e); }
+.ruq-item { margin: 8px 0; }
+.ruq-title { margin: 0 0 6px; color: var(--primary); }
