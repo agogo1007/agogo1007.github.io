@@ -425,3 +425,10 @@ a.ext { color: var(--primary); font-weight: 600; }
 .rd-txt { display: flex; flex-direction: column; gap: 2px; }
 .rd-name { font-weight: 700; font-size: 15px; }
 .rd-note { font-size: 12px; color: var(--ink2); }
+.tool-card.sharawi { width: 100%; margin: 10px 0 0; background: linear-gradient(150deg, #f2b705, #ffd23f 70%, #ffe27a); box-shadow: 0 4px 14px rgba(242, 183, 5, 0.35); }
+.tool-card.sharawi .tc-name, .tool-card.sharawi .tc-sub, .tool-card.sharawi .tc-meta, .tool-card.sharawi .tc-ic svg { color: #2b0d45; }
+.tool-card.sharawi .tc-ic { background: rgba(43,13,69,0.12); }
+.yt-open { display: flex; align-items: center; justify-content: center; text-decoration: none; margin: 8px 0 10px; }
+.yt-box { background: #000; border-radius: 14px; overflow: hidden; margin: 0 0 10px; }
+.yt-box:has(.caption) { background: var(--primary-soft); padding: 12px 14px; }
+.yt-box iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }

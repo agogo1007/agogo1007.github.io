@@ -596,6 +596,44 @@ function openRadioSheet() {
   sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
 }
 
+// ---------- دروس الشيخ الشعراوي (القناة الرسمية على يوتيوب؛ تشغيل عبر مشغّل يوتيوب المضمَّن، بلا إعادة استضافة) ----------
+const SHARAWI_CHANNEL = 'https://www.youtube.com/@alsharawiofficial';
+const SHARAWI_LISTS = [
+  { id: 'PLjdstnTfkW8jchY-Oa9pNdXhsFH8XTMVg', name: 'قصص الأنبياء' },
+  { id: 'PLjdstnTfkW8hOaXbg9hMK5JRENO7fDyXc', name: 'برنامج خواطر إيمانية' },
+  { id: 'PLjdstnTfkW8jI9qM-R_Nnb8oWGDzGu-PF', name: 'تفسير سورة البقرة — مقتطفات' },
+  { id: 'PLjdstnTfkW8j_KHgyxHDlf_ACMpnzgHaJ', name: 'تفسير سورة البقرة' },
+  { id: 'PLjdstnTfkW8jrPsU_6C0sksEKBP8sLN6u', name: 'تفسير سورة الفاتحة — مقتطفات' },
+  { id: 'PLjdstnTfkW8i0u3i5hSsgturHMWHv9jbE', name: 'تفسير سورة يس' },
+  { id: 'PLjdstnTfkW8jgMWeInw8Qg6d4SY9Qvd8U', name: 'القصص القرآني' },
+  { id: 'PLjdstnTfkW8g-sv4JcjNQAlNVpgRHSggM', name: 'خواطر الشيخ الشعراوي' },
+  { id: 'PLjdstnTfkW8g9WqHG7geFCHGrAbzdxpOV', name: 'حديث الشعراوي' },
+  { id: 'PLjdstnTfkW8hM0r4Syl9aftE91FSNY21Q', name: 'فريضة الحج وخطب يوم عرفة' },
+];
+const ICON_LESSON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.2 4 2.8-4 2.8z" fill="currentColor"/></svg>`;
+function sharawiCardHTML() {
+  return `<button class="tool-card sharawi" id="open-sharawi" aria-label="دروس الشعراوي">
+    <span class="tc-ic">${ICON_LESSON}</span>
+    <span class="tc-body"><span class="tc-name">دروس الشيخ الشعراوي</span><span class="tc-sub">القناة الرسمية على يوتيوب</span></span>
+    <span class="tc-meta">تفسير وخواطر وقصص</span>
+  </button>`;
+}
+function openSharawiSheet() {
+  openSheet(`
+    <div class="sheet-head"><h2 class="sheet-title">دروس الشيخ الشعراوي</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <a class="btn yt-open" href="${SHARAWI_CHANNEL}" target="_blank" rel="noopener">فتح القناة الرسمية على يوتيوب</a>
+    <div class="yt-box" id="yt-box"><p class="caption" style="margin:0">اختر قائمة تشغيل لتبدأ.</p></div>
+    ${SHARAWI_LISTS.map((l) => `<button class="radio-row" data-yt="${l.id}"><span class="rd-btn">▶</span><span class="rd-txt"><span class="rd-name">${esc(l.name)}</span><span class="rd-note">قائمة تشغيل رسمية</span></span></button>`).join('')}
+    <p class="caption">المقاطع تُعرض من القناة الرسمية «القناة الرسمية لفضيلة الشيخ محمد متولي الشعراوي» عبر مشغّل يوتيوب نفسه؛ التطبيق لا يحمّل ولا يعيد نشر أي مقطع. التشغيل يحتاج إنترنت، ويتحكّم يوتيوب في بياناته (انظر سياسة الخصوصية). لا يوجد بث مباشر على مدار الساعة في القناة الرسمية.</p>`);
+  sheetEl.querySelectorAll('[data-yt]').forEach((b) => b.addEventListener('click', () => {
+    try { radioStop(); } catch {}
+    const box = $('#yt-box');
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(b.dataset.yt)}&rel=0" title="دروس الشيخ الشعراوي" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    sheetEl.querySelectorAll('[data-yt]').forEach((x) => x.classList.toggle('playing', x === b));
+    box.scrollIntoView({ block: 'nearest' });
+  }));
+}
+
 function toolsRowHTML() {
   const n = nextAlarm();
   const alarmMeta = n ? `التالي ${timeText(n.a.h, n.a.m)}` : 'اضغط لضبط منبه';
@@ -611,12 +649,14 @@ function toolsRowHTML() {
       <span class="tc-meta">+ − × ÷</span>
     </button>
   </div>
-  ${radioCardHTML()}`;
+  ${radioCardHTML()}
+  ${sharawiCardHTML()}`;
 }
 function wireTools() {
   const a = $('#open-alarm'); if (a) a.addEventListener('click', openAlarmSheet);
   const c = $('#open-calc'); if (c) c.addEventListener('click', openCalcSheet);
   const rd = $('#open-radio'); if (rd) rd.addEventListener('click', openRadioSheet);
+  const sh = $('#open-sharawi'); if (sh) sh.addEventListener('click', openSharawiSheet);
 }
 
 function prayerPresets() {
