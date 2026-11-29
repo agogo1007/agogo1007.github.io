@@ -877,7 +877,7 @@ function calcResultText() {
 }
 function calcPretty(expr) {
   if (!expr) return '٠';
-  return toAr(expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−').replace(/\./g, '٫'));
+  return toAr(expr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−'));
 }
 function refreshCalc() {
   const e = $('#calc-expr'), r = $('#calc-res');
@@ -915,7 +915,7 @@ function openCalcSheet() {
     ['1', ''], ['2', ''], ['3', ''], ['+', 'op'],
     ['0', 'zero'], ['.', 'dot'], ['=', 'eq wide'],
   ];
-  const label = { C: 'مسح', DEL: '⌫', '%': '٪', '/': '÷', '*': '×', '-': '−', '+': '+', '=': '=', '.': '٫', '0': '٠' };
+  const label = { C: 'مسح', DEL: '⌫', '%': '٪', '/': '÷', '*': '×', '-': '−', '+': '+', '=': '=', '.': '.', '0': '٠' };
   openSheet(`
     <div class="sheet-head"><h2 class="sheet-title">الحاسبة</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
     <div class="calc-display"><div class="calc-expr" id="calc-expr">٠</div><div class="calc-res" id="calc-res"></div></div>
