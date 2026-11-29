@@ -25,7 +25,22 @@ let khatma = loadJSON('adhkar.khatma.v1', { done: [], khatmas: 0 });
 const saveKhatma = () => saveJSON('adhkar.khatma.v1', khatma);
 
 // ---------- helpers ----------
-const srcLink = (d) => d.link ? `<a class="ext" href="${d.link}" target="_blank" rel="noopener">المصدر</a>` : '';
+const srcBtn = (url, cite) => `<button type="button" class="ext srcbtn" data-srcurl="${esc(url)}" data-srccite="${esc(cite || '')}">المصدر</button>`;
+const srcLink = (d) => d.link ? srcBtn(d.link, d.source) : '';
+function openSourceSheet(url, cite) {
+  const shown = String(url).replace(/^https?:\/\//, '');
+  openSheet(`<div class="sheet-head"><h2 class="sheet-title">المصدر</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
+    <div class="radio-now"><div class="rn-name">${esc(cite || 'المرجع')}</div><div class="rn-note">النص في التطبيق مطابق لهذا المرجع، وقد حُذف ما لم يثبت.</div></div>
+    <p class="caption" style="margin:6px 0">الرابط المرجعي (للنسخ عند الحاجة):</p>
+    <p class="src-url" dir="ltr">${esc(shown)}</p>
+    <button type="button" class="btn" id="src-copy">نسخ المرجع</button>`);
+  const cb = $('#src-copy');
+  if (cb) cb.addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); cb.textContent = 'تم النسخ ✓'; } catch { cb.textContent = 'تعذّر النسخ'; } });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-srcurl]');
+  if (b) { e.preventDefault(); openSourceSheet(b.dataset.srcurl, b.dataset.srccite); }
+});
 function dhikrBodyHTML(d) {
   if (d.text === 'KURSI') return `<p class="dhikr-text quran-text">${esc(KURSI)}</p>`;
   if (d.text === 'MUAWWIDHAT') return [SURAH_112, SURAH_113, SURAH_114].map((s) => `
@@ -465,14 +480,15 @@ function renderAbout() {
     <div class="btnrow">
       <a class="ext" href="adhkari.apk" download>تحميل APK (أندرويد)</a>
     </div>
-    <h2 class="section">مصادر خارجية</h2>
-    <div class="btnrow">
-      <a class="ext" href="https://sunnah.com/" target="_blank" rel="noopener">موقع Sunnah.com</a>
-      <a class="ext" href="https://tanzil.net/" target="_blank" rel="noopener">مشروع Tanzil</a>
-      <a class="ext" href="https://alquran.cloud/" target="_blank" rel="noopener">واجهة AlQuran Cloud</a>
-      <a class="ext" href="https://aladhan.com/prayer-times-api" target="_blank" rel="noopener">واجهة Aladhan للمواقيت</a>
-      <a class="ext" href="https://www.amirifont.org/" target="_blank" rel="noopener">خط أميري (رخصة OFL)</a>
-    </div>
+    <h2 class="section">المصادر المعتمدة</h2>
+    <ul class="note-list">
+      <li>الأحاديث وأحكامها: Sunnah.com</li>
+      <li>نص القرآن الرسم العثماني: مشروع Tanzil عبر واجهة AlQuran Cloud، والتفسير الميسر</li>
+      <li>مواقيت الصلاة والتقويم الهجري: واجهة Aladhan</li>
+      <li>الإذاعة: بث مباشر من MP3Quran.net</li>
+      <li>دروس الشعراوي: القناة الرسمية عبر مشغّل يوتيوب المضمَّن</li>
+      <li>الخط: أميري (رخصة OFL)</li>
+    </ul>
     <div class="offline-note">هذا التطبيق مجاني وغير ربحي، ولا يجمع أي بيانات.</div>`;
 }
 
@@ -541,6 +557,9 @@ const RADIOS = [
   { id: 'sudais', name: 'عبدالرحمن السديس', note: 'مرتّل', url: 'https://backup.qurango.net/radio/abdulrahman_alsudaes' },
   { id: 'shuraim', name: 'سعود الشريم', note: 'مرتّل', url: 'https://backup.qurango.net/radio/saud_alshuraim' },
   { id: 'maher', name: 'ماهر المعيقلي', note: 'مرتّل', url: 'https://backup.qurango.net/radio/maher' },
+  { id: 'tafsir', name: 'تفسير القرآن الكريم', note: 'إذاعة تفسير صوتي', url: 'https://backup.qurango.net/radio/tafseer' },
+  { id: 'tabari', name: 'الخلاصة من تفسير الطبري', note: 'تفسير صوتي', url: 'https://backup.qurango.net/radio/tabri' },
+  { id: 'mukhtasar', name: 'المختصر في تفسير القرآن الكريم', note: 'تفسير صوتي', url: 'https://backup.qurango.net/radio/mukhtasartafsir' },
 ];
 const radioAudio = new Audio();
 radioAudio.preload = 'none';
@@ -592,12 +611,11 @@ function openRadioSheet() {
       <span class="rd-btn">${radioCur && radioCur.id === r.id && (radioState === 'playing' || radioState === 'loading') ? '⏸' : '▶'}</span>
       <span class="rd-txt"><span class="rd-name">${esc(r.name)}</span><span class="rd-note">${esc(r.note)}</span></span>
     </button>`).join('')}
-    <p class="caption">بث مباشر يصلك من خوادم <a class="ext" href="https://mp3quran.net" target="_blank" rel="noopener">MP3Quran.net</a>؛ التطبيق لا يستضيف ولا ينسخ أي تسجيل. يحتاج اتصالًا بالإنترنت، وقد يستهلك باقة البيانات. يتوقف البث إذا أُغلق التطبيق.</p>`);
+    <p class="caption">بث مباشر يصلك من خوادم MP3Quran.net؛ التطبيق لا يستضيف ولا ينسخ أي تسجيل. يحتاج اتصالًا بالإنترنت، وقد يستهلك باقة البيانات. يتوقف البث إذا أُغلق التطبيق.</p>`);
   sheetEl.querySelectorAll('[data-radio]').forEach((b) => b.addEventListener('click', () => radioToggle(b.dataset.radio)));
 }
 
 // ---------- دروس الشيخ الشعراوي (القناة الرسمية على يوتيوب؛ تشغيل عبر مشغّل يوتيوب المضمَّن، بلا إعادة استضافة) ----------
-const SHARAWI_CHANNEL = 'https://www.youtube.com/@alsharawiofficial';
 const SHARAWI_LISTS = [
   { id: 'PLjdstnTfkW8jchY-Oa9pNdXhsFH8XTMVg', name: 'قصص الأنبياء' },
   { id: 'PLjdstnTfkW8hOaXbg9hMK5JRENO7fDyXc', name: 'برنامج خواطر إيمانية' },
@@ -621,7 +639,6 @@ function sharawiCardHTML() {
 function openSharawiSheet() {
   openSheet(`
     <div class="sheet-head"><h2 class="sheet-title">دروس الشيخ الشعراوي</h2><button class="sheet-close" data-close aria-label="إغلاق">×</button></div>
-    <a class="btn yt-open" href="${SHARAWI_CHANNEL}" target="_blank" rel="noopener">فتح القناة الرسمية على يوتيوب</a>
     <div class="yt-box" id="yt-box"><p class="caption" style="margin:0">اختر قائمة تشغيل لتبدأ.</p></div>
     ${SHARAWI_LISTS.map((l) => `<button class="radio-row" data-yt="${l.id}"><span class="rd-btn">▶</span><span class="rd-txt"><span class="rd-name">${esc(l.name)}</span><span class="rd-note">قائمة تشغيل رسمية</span></span></button>`).join('')}
     <p class="caption">المقاطع تُعرض من القناة الرسمية «القناة الرسمية لفضيلة الشيخ محمد متولي الشعراوي» عبر مشغّل يوتيوب نفسه؛ التطبيق لا يحمّل ولا يعيد نشر أي مقطع. التشغيل يحتاج إنترنت، ويتحكّم يوتيوب في بياناته (انظر سياسة الخصوصية). لا يوجد بث مباشر على مدار الساعة في القناة الرسمية.</p>`);
@@ -912,7 +929,7 @@ function hikamVerse(it) { const v = HIKAM_PAIR[it.id]; return v ? HIKAM_VERSES.f
 function verseHTML(it, cls) {
   const v = hikamVerse(it);
   if (!v) return '';
-  return `<div class="${cls}"><p class="quran-text pair-ayah">${esc(v.text)}</p><div class="pair-src">سورة ${esc(v.surah)} — الآية ${toAr(v.a)} — <a href="https://quran.com/${v.s}/${v.a}" target="_blank" rel="noopener">المصدر</a></div></div>`;
+  return `<div class="${cls}"><p class="quran-text pair-ayah">${esc(v.text)}</p><div class="pair-src">سورة ${esc(v.surah)} — الآية ${toAr(v.a)} — ${srcBtn('https://quran.com/' + v.s + '/' + v.a, 'سورة ' + v.surah + ' — الآية ' + toAr(v.a))}</div></div>`;
 }
 function hikamLink(it) { return it.kind === 'quran' ? `https://quran.com/${it.s}/${it.a}` : it.link; }
 function hikamDateLabel(d) {
@@ -940,7 +957,7 @@ function wisdomCardHTML() {
     <div class="wc-foot">
       <span class="wc-src">${esc(hikamSource(it))}</span>
       <span class="wc-actions">
-        <a class="wc-link" href="${hikamLink(it)}" target="_blank" rel="noopener">المصدر</a>
+        <span class="wc-link">${srcBtn(hikamLink(it), hikamSource(it))}</span>
         <button class="like ${liked ? 'on' : ''}" id="wisdom-like" aria-pressed="${liked ? 'true' : 'false'}" aria-label="إعجاب">${liked ? '♥' : '♡'}</button>
       </span>
     </div>
@@ -990,7 +1007,7 @@ function openWisdomSheet(likedOnly) {
         <button class="like ${isHikamLiked(it.id) ? 'on' : ''}" data-hlike="${it.id}" aria-label="إعجاب">${isHikamLiked(it.id) ? '♥' : '♡'}</button></div>
       <p class="hr-text">${esc(it.text)}</p>
       ${verseHTML(it, 'pair small')}
-      <div class="hr-foot"><span class="hr-src">${esc(hikamSource(it))}</span><a class="ext" href="${hikamLink(it)}" target="_blank" rel="noopener">المصدر</a></div>
+      <div class="hr-foot"><span class="hr-src">${esc(hikamSource(it))}</span>${srcBtn(hikamLink(it), hikamSource(it))}</div>
     </article>`).join('') || '<p class="caption">لا مفضلة بعد — اضغط القلب على أي حكمة.</p>'}`);
   $('#hikam-notif').addEventListener('click', async () => {
     const cur = hikamNotif();

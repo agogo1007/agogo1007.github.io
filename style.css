@@ -432,3 +432,6 @@ a.ext { color: var(--primary); font-weight: 600; }
 .yt-box { background: #000; border-radius: 14px; overflow: hidden; margin: 0 0 10px; }
 .yt-box:has(.caption) { background: var(--primary-soft); padding: 12px 14px; }
 .yt-box iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.srcbtn{background:none;border:0;font:inherit;cursor:pointer;padding:0;text-decoration:underline}
+.src-url{background:#f5eefa;border-radius:10px;padding:8px 10px;word-break:break-all;font-size:.85rem;margin:6px 0}
+.note-list{padding-inline-start:18px;line-height:1.9}
