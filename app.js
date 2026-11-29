@@ -799,6 +799,12 @@ const hikamDayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-
 function hikamSource(it) {
   return it.kind === 'quran' ? `سورة ${it.surah} — الآية ${toAr(it.a)}` : `${it.book} (${toAr(it.num)}) — ${it.grade}`;
 }
+function hikamVerse(it) { const v = HIKAM_PAIR[it.id]; return v ? HIKAM_VERSES.find((x) => x.id === v) : null; }
+function verseHTML(it, cls) {
+  const v = hikamVerse(it);
+  if (!v) return '';
+  return `<div class="${cls}"><p class="quran-text pair-ayah">${esc(v.text)}</p><div class="pair-src">سورة ${esc(v.surah)} — الآية ${toAr(v.a)} — <a href="https://quran.com/${v.s}/${v.a}" target="_blank" rel="noopener">المصدر</a></div></div>`;
+}
 function hikamLink(it) { return it.kind === 'quran' ? `https://quran.com/${it.s}/${it.a}` : it.link; }
 function hikamDateLabel(d) {
   try { return new Intl.DateTimeFormat('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }).format(d); } catch { return ''; }
@@ -820,7 +826,8 @@ function wisdomCardHTML() {
       <span class="wc-badge">حكمة اليوم</span>
       <button class="wc-more" id="wisdom-history">السجل${n.on ? ` · تنبيه ${timeText(n.h, n.m)}` : ''}</button>
     </div>
-    <p class="wc-text ${it.kind === 'quran' ? 'quran-text' : ''}">${esc(it.text)}</p>
+    <p class="wc-text">${esc(it.text)}</p>
+    ${verseHTML(it, 'pair')}
     <div class="wc-foot">
       <span class="wc-src">${esc(hikamSource(it))}</span>
       <span class="wc-actions">
@@ -868,11 +875,12 @@ function openWisdomSheet(likedOnly) {
       <button class="chip ${likedOnly ? '' : 'active'}" data-hfilter="all">كل الأيام</button>
       <button class="chip ${likedOnly ? 'active' : ''}" data-hfilter="liked">المفضلة (${fmt(hikamLikes.length)})</button>
     </div>
-    <p class="caption">حكمة كل يوم ثابتة، فما فاتك يوم تجده هنا في أي وقت. المجموعة ${fmt(HIKAM.length)} نصًّا موثقًا تعمل دون اتصال.</p>
+    <p class="caption">حكمة كل يوم ثابتة، فما فاتك يوم تجده هنا في أي وقت. المجموعة ${fmt(HIKAM.length)} حكمة موثقة، بعضها تصحبه آية في الموضوع نفسه، وتعمل دون اتصال.</p>
     ${rows.map(({ d, it, isToday }) => `<article class="hrow ${isToday ? 'today' : ''}">
       <div class="hr-head"><span class="hr-date">${esc(hikamDateLabel(d))}${isToday ? ' · اليوم' : ''}</span>
         <button class="like ${isHikamLiked(it.id) ? 'on' : ''}" data-hlike="${it.id}" aria-label="إعجاب">${isHikamLiked(it.id) ? '♥' : '♡'}</button></div>
-      <p class="hr-text ${it.kind === 'quran' ? 'quran-text' : ''}">${esc(it.text)}</p>
+      <p class="hr-text">${esc(it.text)}</p>
+      ${verseHTML(it, 'pair small')}
       <div class="hr-foot"><span class="hr-src">${esc(hikamSource(it))}</span><a class="ext" href="${hikamLink(it)}" target="_blank" rel="noopener">المصدر</a></div>
     </article>`).join('') || '<p class="caption">لا مفضلة بعد — اضغط القلب على أي حكمة.</p>'}`);
   $('#hikam-notif').addEventListener('click', async () => {
