@@ -149,6 +149,7 @@ function renderHome() {
   const mark = loadJSON('adhkar.quranmark.v1', null);
   const geo = getGeo();
   main.innerHTML = `
+    <div class="free-badge" role="note"><span>✓ مجاني</span><span>✓ بلا إعلانات</span><span>✓ بلا حساب</span></div>
     <section id="prayer-card"></section>
     ${wisdomCardHTML()}
     ${toolsRowHTML()}
@@ -485,7 +486,7 @@ function renderAbout() {
       <li>دروس الشعراوي: القناة الرسمية عبر مشغّل يوتيوب المضمَّن</li>
       <li>الخط: أميري (رخصة OFL)</li>
     </ul>
-    <div class="offline-note">هذا التطبيق مجاني وغير ربحي، ولا يجمع أي بيانات.</div>`;
+    <div class="offline-note">هذا التطبيق مجاني تمامًا وبلا إعلانات ولا حسابات ولا اشتراكات، ولا يجمع أي بيانات شخصية. يوجد عدّاد زيارات مجهول فقط (بلا ملفات تعريف ولا عنوان IP) لنعرف عدد مستخدميه. ملاحظة: مقاطع الشعراوي تُعرض بمشغّل يوتيوب المضمَّن، وقد يعرض يوتيوب نفسه إعلانات داخل المقطع، وهذا خارج تحكم التطبيق.</div>`;
 }
 
 // ---------- home tools: alarm + calculator ----------
