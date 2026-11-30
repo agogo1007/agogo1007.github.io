@@ -6,6 +6,12 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
+function apkCardHTML() {
+  const ua = navigator.userAgent || '';
+  const standalone = window.matchMedia && matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  if (!/Android/i.test(ua) || standalone || /wv\)/.test(ua)) return '';
+  return '<div class="apk-card"><div><b>نسخة أندرويد</b><span>نزّل الملف ثم افتحه ووافق على التثبيت. قد يطلب أندرويد السماح بالتثبيت من خارج المتجر.</span></div><a class="apk-btn" href="adhkari.apk" download>تنزيل APK</a></div>';
+}
 function hijriToday() {
   try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch { return ''; }
 }
@@ -150,6 +156,7 @@ function renderHome() {
   const geo = getGeo();
   main.innerHTML = `
     <div class="free-badge" role="note"><span>✓ مجاني</span><span>✓ بلا إعلانات</span><span>✓ بلا حساب</span></div>
+    ${apkCardHTML()}
     <section id="prayer-card"></section>
     ${wisdomCardHTML()}
     ${toolsRowHTML()}
