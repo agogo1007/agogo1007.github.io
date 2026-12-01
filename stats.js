@@ -22,4 +22,11 @@
     }, 500);
     setTimeout(function () { clearInterval(t); }, 15000);
   });
+
+  // Anonymous count of taps on the Android APK download links (no personal data).
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href$="adhkari.apk"]') : null;
+    if (!a || !window.goatcounter || !window.goatcounter.count) return;
+    window.goatcounter.count({ path: 'apk-download-tap', title: 'APK download tap', event: true });
+  }, true);
 })();
